@@ -211,17 +211,29 @@ router.post("/reset-password-final", async (req, res) => {
 });
 
 router.patch("/challenges/:id/complete-user", async (req, res) => {
+    // Diagnostic logging
+    console.log("=== DIAGNOSTIC LOG (BACKEND) ===");
+    console.log("Incoming request: PATCH /api/auth/challenges/" + req.params.id + "/complete-user");
+    console.log("Body Payload:", req.body);
+
     try {
         const { userId } = req.body;
+        console.log("Controller Execution: Querying database for Challenge and User...");
         const challenge = await Challenge.findById(req.params.id);
         const user = await User.findById(userId);
 
         if (!challenge || !user) {
+            console.log("Auth/Model validation failed. Challenge or User not found.");
+            console.log("Response Status: 404");
+            console.log("================================");
             return res.status(404).json({ message: "Data tidak ditemukan" });
         }
 
         // Cek jika sudah pernah mengerjakan
         if (challenge.completedBy.includes(userId)) {
+            console.log("Validation: Quest already completed by this user.");
+            console.log("Response Status: 400");
+            console.log("================================");
             return res
                 .status(400)
                 .json({ message: "Quest sudah pernah diselesaikan" });
@@ -230,6 +242,7 @@ router.patch("/challenges/:id/complete-user", async (req, res) => {
         // 1. Update Challenge
         challenge.completedBy.push(userId);
         await challenge.save();
+        console.log("Database Update: Saved userId in Challenge completedBy array.");
 
         // 2. Inisialisasi XP jika null
         user.xp = (user.xp || 0) + (challenge.xp || 100);
@@ -266,6 +279,9 @@ router.patch("/challenges/:id/complete-user", async (req, res) => {
         }
 
         await user.save();
+        console.log("Database Update: Saved updated XP, Stats, and Badges for User.");
+        console.log("Controller Execution: Success. Response Status: 200");
+        console.log("================================");
 
         res.json({
             message: "Quest Clear!",
@@ -275,6 +291,8 @@ router.patch("/challenges/:id/complete-user", async (req, res) => {
     } catch (err) {
         // Tulis ini agar error muncul di terminal backend Anda!
         console.error("❌ ERROR BACKEND:", err.message);
+        console.log("Response Status: 500");
+        console.log("================================");
         res.status(500).json({
             message: "Gagal menyimpan data",
             error: err.message,

@@ -12,6 +12,12 @@ const ChallengeSchema = new mongoose.Schema({
         enum: ['Variables', 'Logic', 'Loops', 'Array', 'Object', 'Function'],
         default: 'Logic'
     },
+    difficulty: {
+        type: String,
+        required: true,
+        enum: ['Easy', 'Medium', 'Hard'],
+        default: 'Easy'
+    },
     completedBy: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }]
 });
 

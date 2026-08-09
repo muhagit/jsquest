@@ -1,24 +1,37 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
 import RadarChart from "../components/RadarChart";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 
 const Dashboard = () => {
     const [user, setUser] = useState(null);
     const [loading, setLoading] = useState(true);
+    const navigate = useNavigate();
 
     useEffect(() => {
         const storedUser = JSON.parse(localStorage.getItem("user"));
-        if (storedUser) {
+        if (storedUser && storedUser.id) {
             axios
                 .get(`http://localhost:5000/api/auth/me/${storedUser.id}`)
                 .then((res) => {
                     setUser(res.data);
                     setLoading(false);
                 })
-                .catch((err) => console.error(err));
+                .catch((err) => {
+                    console.error(err);
+                    setLoading(false);
+                });
+        } else {
+            setLoading(false);
+            navigate("/");
         }
-    }, []);
+    }, [navigate]);
+
+    const handleLogout = () => {
+        localStorage.removeItem("token");
+        localStorage.removeItem("user");
+        navigate("/");
+    };
 
     // Fungsi sederhana untuk menentukan "Rank" berdasarkan total XP
     const getRank = (xp) => {
@@ -36,6 +49,15 @@ const Dashboard = () => {
             </div>
         );
 
+    if (!user)
+        return (
+            <div className="h-screen bg-[#0f172a] flex flex-col items-center justify-center text-white font-mono p-4">
+                <h1 className="text-xl font-black text-red-500 mb-4">Gagal memuat profil user</h1>
+                <p className="text-slate-400 mb-8">Terjadi kesalahan saat mengambil data dari server atau sesi berakhir.</p>
+                <Link to="/" className="px-6 py-2 bg-cyan-600 text-white rounded-full font-bold">Kembali ke Home</Link>
+            </div>
+        );
+
     const rank = getRank(user.xp);
 
     return (
@@ -43,18 +65,25 @@ const Dashboard = () => {
             <div className="max-w-7xl mx-auto">
                 {/* Header Section */}
                 <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-12 gap-6">
-                    <div>
-                        <h1 className="text-4xl font-black mb-2">
-                            Hello,{" "}
-                            <span className="text-cyan-400">
-                                {user.username}
-                            </span>
-                            !
-                        </h1>
-                        <p className="text-slate-400">
-                            Terus asah logika JavaScript kamu untuk menjadi
-                            Master.
-                        </p>
+                    <div className="flex flex-col md:flex-row md:items-center gap-6 justify-between w-full md:w-auto">
+                        <div>
+                            <h1 className="text-4xl font-black mb-2">
+                                Hello,{" "}
+                                <span className="text-cyan-400">
+                                    {user.username}
+                                </span>
+                                !
+                            </h1>
+                            <p className="text-slate-400">
+                                Terus asah logika JavaScript kamu untuk menjadi Master.
+                            </p>
+                        </div>
+                        <button
+                            onClick={handleLogout}
+                            className="px-5 py-2 bg-red-600/20 text-red-400 border border-red-500/30 hover:bg-red-600 hover:text-white rounded-xl text-xs font-black transition-all active:scale-95 cursor-pointer md:ml-4"
+                        >
+                            LOGOUT ✕
+                        </button>
                     </div>
                     <div className="bg-white/5 border border-white/10 p-6 rounded-[32px] backdrop-blur-xl flex items-center gap-6">
                         <div className="text-center px-4 border-r border-white/10">
@@ -85,10 +114,10 @@ const Dashboard = () => {
                             Skill Radar
                         </h3>
                         <div className="w-full aspect-square">
-                            <RadarChart stats={user.stats} />
+                            <RadarChart stats={user.stats || {}} />
                         </div>
                         <div className="mt-8 grid grid-cols-2 gap-4 w-full">
-                            {Object.entries(user.stats).map(([key, value]) => (
+                            {Object.entries(user.stats || {}).map(([key, value]) => (
                                 <div
                                     key={key}
                                     className="bg-black/20 p-3 rounded-2xl border border-white/5"

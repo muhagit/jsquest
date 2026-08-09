@@ -108,9 +108,9 @@ const EditorPage = () => {
                         return;
                     }
 
-                    // 2. Panggil API untuk update XP dan Badge di Backend
+                    // 2. Panggil API untuk update XP dan Badge di Backend (Correct Endpoint)
                     const response = await axios.patch(
-                        `http://localhost:5000/api/challenges/${id}/complete-user`,
+                        `http://localhost:5000/api/auth/challenges/${id}/complete-user`,
                         {
                             userId: userId,
                         },
@@ -131,6 +131,39 @@ const EditorPage = () => {
                         });
                     }
                 } catch (err) {
+                    // Diagnostic logging
+                    console.log("=== DIAGNOSTIC LOG (FRONTEND) ===");
+                    console.log("Request URL:", `http://localhost:5000/api/auth/challenges/${id}/complete-user`);
+                    console.log("Payload:", { userId: userId });
+                    if (err.response) {
+                        console.log("Response Status:", err.response.status);
+                        console.log("Response Data:", err.response.data);
+                    } else {
+                        console.log("Error Message:", err.message);
+                    }
+                    console.log("=================================");
+
+                    let errorMessage = "Koneksi terputus";
+                    if (err.code === "ECONNABORTED" || err.message.includes("timeout")) {
+                        errorMessage = "Request timed out.";
+                    } else if (!err.response) {
+                        errorMessage = "Server is unavailable.";
+                    } else {
+                        switch (err.response.status) {
+                            case 401:
+                                errorMessage = "Your session has expired.";
+                                break;
+                            case 404:
+                                errorMessage = "Challenge endpoint not found.";
+                                break;
+                            case 500:
+                                errorMessage = "Unexpected server error.";
+                                break;
+                            default:
+                                errorMessage = err.response.data?.message || "Unexpected server error.";
+                        }
+                    }
+
                     console.error(
                         "Gagal update XP:",
                         err.response?.data || err.message,
@@ -139,12 +172,12 @@ const EditorPage = () => {
                         (prev) =>
                             prev +
                             "\n\n⚠️ Gagal sinkronisasi ke server: " +
-                            (err.response?.data?.message || "Koneksi terputus"),
+                            errorMessage,
                     );
 
                     Swal.fire({
                         title: "Opps!",
-                        text: "Jawaban benar, tapi gagal menyimpan progres. Coba lagi nanti.",
+                        text: `Jawaban benar, tapi gagal menyimpan progres: ${errorMessage}`,
                         icon: "error",
                         background: "#0f172a",
                         color: "#fff",
